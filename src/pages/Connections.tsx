@@ -1547,8 +1547,32 @@ const Connections = () => {
   };
 
   // run one specific method (used for the first choice and for "try another way")
+  // The Aadhaar App could not be used and another screen sent the person here to verify the old way (the camera partner's page, which runs through DigiLocker): start it directly.
+  useEffect(() => {
+    const doc = searchParams.get("kwik");
+    if (!doc) return undefined;
+    let tries = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const go = () => {
+      if (!auth.currentUser && tries < 8) {
+        tries += 1;
+        timer = setTimeout(go, 500); // the sign-in may not be ready yet
+        return;
+      }
+      const next = new URLSearchParams(searchParams);
+      next.delete("kwik");
+      navigate({ search: next.toString() }, { replace: true });
+      void handleVerifyDocumentKwik(doc as DocumentType);
+    };
+    go();
+    return () => {
+      if (timer) clearTimeout(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
+
   const verifyWith = (method: VerifyMethod, documentType: DocumentType) => {
-    if (method === "ovse") return openAadhaarApp({ alternate: { label: "Use the camera scan instead", run: () => void handleVerifyDocumentKwik(documentType) } });
+    if (method === "ovse") return openAadhaarApp({ alternate: { label: "Verify with DigiLocker instead", run: () => void handleVerifyDocumentKwik(documentType) } });
     if (method === "digilocker") return startDigilocker(documentType as string);
     if (method === "vsign") {
       setTypedIdDoc(documentType as string);

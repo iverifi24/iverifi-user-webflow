@@ -39,7 +39,7 @@ const AddDocuments = () => {
     const methods = methodsFor(routes, docType);
     if (!methods.length) return toast.error("This document cannot be verified right now. Please try again later.");
     if (methods[0] === "ovse") {
-      openAadhaarApp({ alternate: methods.includes("kwik") ? { label: "Use the camera scan instead", run: () => navigate("/") } : undefined, onVerified: () => navigate("/") });
+      openAadhaarApp({ alternate: methods.includes("kwik") ? { label: "Verify with DigiLocker instead", run: () => navigate("/?kwik=AADHAAR_CARD") } : undefined, onVerified: () => navigate("/") });
       return;
     }
     if (methods[0] === "vsign") {

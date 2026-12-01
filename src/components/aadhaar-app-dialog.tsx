@@ -143,7 +143,24 @@ export function AadhaarAppDialog() {
           </div>
         )}
 
-        {phase === "waiting" && <AadhaarQrSteps image={image} />}
+        {phase === "waiting" && (
+          <div className="space-y-3">
+            <AadhaarQrSteps image={image} />
+            {request?.alternate && (
+              <Button
+                variant="outline"
+                className="w-full"
+                onClick={() => {
+                  const alt = request.alternate;
+                  close();
+                  alt?.run();
+                }}
+              >
+                Having trouble? {request.alternate.label}
+              </Button>
+            )}
+          </div>
+        )}
 
         {phase === "done" && (
           <div className="space-y-4 py-4 text-center">
