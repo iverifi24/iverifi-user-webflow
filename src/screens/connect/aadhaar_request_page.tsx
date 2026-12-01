@@ -39,6 +39,7 @@ const AadhaarRequestPage = () => {
 
   const poll = useCallback(
     (mine: number) => {
+      let delay = POLL_MS; // a "too many requests" answer makes the page look less often, never stop looking
       const tick = async () => {
         if (run.current !== mine) return;
         try {
@@ -50,10 +51,11 @@ const AadhaarRequestPage = () => {
             return setState("failed");
           }
           if (r.data.state === "expired" || r.data.state === "cancelled") return setState("expired");
-        } catch {
-          // a short network gap: the next look will see the result
+        } catch (e) {
+          // a short network gap, or "too many requests": keep waiting, a little slower, and the next look will see the result
+          delay = (e as { status?: number })?.status === 429 ? Math.min(delay * 2, 15000) : POLL_MS;
         }
-        timer.current = setTimeout(tick, POLL_MS);
+        timer.current = setTimeout(tick, delay);
       };
       timer.current = setTimeout(tick, POLL_MS);
     },
