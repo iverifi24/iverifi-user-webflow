@@ -48,6 +48,7 @@ export function AadhaarAppDialog() {
 
   const poll = useCallback(
     (sessionId: string, mine: number, req: AadhaarAppRequest) => {
+      let delay = POLL_MS; // a "too many requests" answer makes the page look less often, never stop looking
       const tick = async () => {
         if (run.current !== mine) return;
         try {
@@ -66,10 +67,11 @@ export function AadhaarAppDialog() {
             setPhase("failed");
             return;
           }
-        } catch {
-          // a short network gap: keep waiting, the next look will see the result
+        } catch (e) {
+          // a short network gap, or "too many requests": keep waiting, a little slower, and the next look will see the result
+          delay = (e as { status?: number })?.status === 429 ? Math.min(delay * 2, 15000) : POLL_MS;
         }
-        timer.current = setTimeout(tick, POLL_MS);
+        timer.current = setTimeout(tick, delay);
       };
       timer.current = setTimeout(tick, POLL_MS);
     },
