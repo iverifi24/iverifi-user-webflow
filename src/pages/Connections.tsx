@@ -777,23 +777,21 @@ const Connections = () => {
   const selectedDocFields = useMemo(() => {
     if (!selectedDocType || !selectedDetails)
       return [] as Array<{ label: string; value: string }>;
-    const fallbackEntries = Object.entries(selectedDetails)
-      .filter(([key, value]) => {
-        if (value == null || value === "") return false;
-        if (
-          ["photo", "images", "document_type", "id", "credential_id"].includes(
-            key,
-          )
-        )
-          return false;
-        if (typeof value === "object") return false;
-        return true;
-      })
-      .slice(0, 8)
-      .map(([key, value]) => ({
-        label: titleCase(key),
-        value: String(value),
-      }));
+    // What a document shows when it has no layout of its own: only what a person would call a field of the document, in plain words. The stored field names
+    // (verification status, created timestamp, id last 4, extracted name, is above 18 ...) are internal and are never shown.
+    const friendly: Array<[string[], string]> = [
+      [["gender"], "Gender"],
+      [["address_line"], "Address"],
+      [["city", "district"], "City"],
+      [["state_field", "state"], "State"],
+      [["pincode", "pin_code"], "Pincode"],
+      [["nationality"], "Nationality"],
+      [["validTill", "valid_till"], "Valid till"],
+    ];
+    const fallbackEntries = friendly
+      .map(([keys, label]) => ({ label, value: pickFirst(selectedDetails, keys) }))
+      .filter((f) => f.value != null && String(f.value).trim() !== "")
+      .map((f) => ({ label: f.label, value: String(f.value) }));
 
     if (
       selectedDocType === "AADHAAR_CARD" ||
@@ -809,19 +807,24 @@ const Connections = () => {
         : aadhaar
           ? `XXXX XXXX ${String(aadhaar).slice(-4)}`
           : "XXXX XXXX ****";
-      const city = getAddressPart(selectedDetails, ["city"]);
-      const state = getAddressPart(selectedDetails, ["state"]);
+      const city = getAddressPart(selectedDetails, ["city", "district"]);
+      const state = getAddressPart(selectedDetails, ["state", "state_field"]);
       const pincode = getAddressPart(selectedDetails, [
         "pincode",
         "pinCode",
+        "pin_code",
         "postalCode",
       ]);
+      const gender = pickFirst(selectedDetails, ["gender"]);
+      const addressLine = pickFirst(selectedDetails, ["address_line"]);
       const guardian = pickFirst(selectedDetails, [
         "guardianName",
         "guardian_name",
       ]);
       const base = [
         { label: "Aadhaar", value: String(maskedAadhaar) },
+        { label: "Gender", value: String(gender ?? "—") },
+        { label: "Address", value: String(addressLine ?? "—") },
         { label: "City", value: String(city ?? "—") },
         { label: "State", value: String(state ?? "—") },
         { label: "Pincode", value: String(pincode ?? "—") },
@@ -2373,7 +2376,8 @@ const Connections = () => {
                     style={{
                       fontSize: 15,
                       color: "var(--iverifi-text-primary)",
-                      fontFamily: "monospace",
+                      fontFamily: field.label === "Address" ? "inherit" : "monospace",
+                      wordBreak: "break-word",
                       textAlign: "right",
                       maxWidth: "60%",
                     }}
